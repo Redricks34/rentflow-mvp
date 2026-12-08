@@ -1,0 +1,155 @@
+# RentFlow GraphQL Schema Definition Language (SDL)
+# API Gateway единая схема микросервисов управления арендой недвижимости
+
+enum UserRole {
+  TENANT
+  LANDLORD
+  ADMIN
+}
+
+enum PropertyType {
+  APARTMENT
+  STUDIO
+  HOUSE
+  COMMERCIAL
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  SCHEDULED
+  PAID
+  OVERDUE
+}
+
+type User {
+  id: ID!
+  email: String!
+  fullName: String!
+  phone: String
+  role: UserRole!
+  isActive: Boolean!
+  createdAt: String!
+}
+
+type AuthPayload {
+  accessToken: String!
+  tokenType: String!
+  user: User!
+}
+
+type Property {
+  id: ID!
+  landlordId: ID!
+  title: String!
+  description: String!
+  propertyType: PropertyType!
+  city: String!
+  address: String!
+  areaSqm: Float!
+  rooms: Int!
+  pricePerMonth: Float!
+  depositAmount: Float!
+  isAvailable: Boolean!
+  createdAt: String!
+}
+
+type Payment {
+  id: ID!
+  contractId: ID!
+  amount: Float!
+  dueDate: String!
+  status: PaymentStatus!
+  paidAt: String
+}
+
+type LeaseContract {
+  id: ID!
+  bookingId: ID!
+  contractNumber: String!
+  signedAt: String!
+  depositAmount: Float!
+  status: String!
+  payments: [Payment!]!
+}
+
+type Booking {
+  id: ID!
+  propertyId: ID!
+  tenantId: ID!
+  landlordId: ID!
+  startDate: String!
+  endDate: String!
+  monthlyPrice: Float!
+  totalAmount: Float!
+  status: BookingStatus!
+  comment: String!
+  createdAt: String!
+  contract: LeaseContract
+}
+
+input RegisterInput {
+  email: String!
+  password: String!
+  fullName: String!
+  phone: String
+  role: UserRole!
+}
+
+input LoginInput {
+  email: String!
+  password: String!
+}
+
+input PropertyFilterInput {
+  city: String
+  propertyType: PropertyType
+  maxPrice: Float
+  rooms: Int
+}
+
+input CreatePropertyInput {
+  landlordId: ID!
+  title: String!
+  description: String!
+  propertyType: PropertyType!
+  city: String!
+  address: String!
+  areaSqm: Float!
+  rooms: Int!
+  pricePerMonth: Float!
+  depositAmount: Float!
+}
+
+input CreateBookingInput {
+  propertyId: ID!
+  tenantId: ID!
+  landlordId: ID!
+  startDate: String!
+  endDate: String!
+  monthlyPrice: Float!
+  comment: String
+}
+
+type Query {
+  health: String!
+  me: User
+  properties(filter: PropertyFilterInput): [Property!]!
+  property(id: ID!): Property
+  bookings(tenantId: ID, landlordId: ID): [Booking!]!
+}
+
+type Mutation {
+  register(input: RegisterInput!): AuthPayload!
+  login(input: LoginInput!): AuthPayload!
+  createProperty(input: CreatePropertyInput!): Property!
+  createBooking(input: CreateBookingInput!): Booking!
+  updateBookingStatus(bookingId: ID!, status: BookingStatus!): Booking!
+  payInvoice(paymentId: ID!): Payment!
+}
