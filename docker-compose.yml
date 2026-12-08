@@ -1,0 +1,59 @@
+services:
+  mongo-auth:
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_DATABASE: auth_db
+    volumes:
+      - mongo_auth_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongo-property:
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_DATABASE: property_db
+    volumes:
+      - mongo_property_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongo-booking:
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_DATABASE: booking_db
+    volumes:
+      - mongo_booking_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rentflow-microservices:
+    build: .
+    environment:
+      NODE_ENV: production
+      AUTH_MONGO_URI: mongodb://mongo-auth:27017/auth_db
+      PROPERTY_MONGO_URI: mongodb://mongo-property:27017/property_db
+      BOOKING_MONGO_URI: mongodb://mongo-booking:27017/booking_db
+      JWT_SECRET_KEY: rentflow-production-secret
+    depends_on:
+      mongo-auth:
+        condition: service_healthy
+      mongo-property:
+        condition: service_healthy
+      mongo-booking:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+
+volumes:
+  mongo_auth_data:
+  mongo_property_data:
+  mongo_booking_data:
